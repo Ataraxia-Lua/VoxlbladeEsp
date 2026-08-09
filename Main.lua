@@ -1,10 +1,10 @@
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
 
 local Window = Rayfield:CreateWindow({
-    Name = "Ataraxia Voxlblade EsP",
+    Name = "Ataraxia's Voxlblade EsP",
     Icon = 0, 
-    LoadingTitle = "Ataraxia Voxlblade EsP",
-    LoadingSubtitle = "Made by Ataraxia",
+    LoadingTitle = "Ataraxia's Voxlblade EsP",
+    LoadingSubtitle = "Made by Ataraxia.Lua",
     ShowText = "Rayfield", 
     Theme = "Default", 
     ToggleUIKeybind = "K", 
@@ -36,6 +36,7 @@ local Window = Rayfield:CreateWindow({
 local plr = game.Players.LocalPlayer
 local espBool, hpBool = false, false 
 getgenv().SelectedModifierFilter = "All" 
+getgenv().SelectedMobTarget = "All Mobs" 
 
 -- Customization Variables
 local espDistance = 500 
@@ -44,7 +45,7 @@ local espSize = 10
 local camera = workspace.CurrentCamera
 local runSer = game:GetService("RunService")
 
--- Mob ESP Drawing Engine (Uses Core 2D Drawing API)
+-- Mob ESP Drawing Engine (Left identical to avoid breaking your current setup)
 local function espDraw(model)
     local text = Drawing.new("Text")
     text.Visible = false
@@ -83,6 +84,13 @@ local function espDraw(model)
 
             if (modelPos - plrHRP.Position).Magnitude > espDistance then text.Visible = false return end
 
+            -- Clean string matching for Targeted Mob List tracking
+            local mobCleanName = string.gsub(model.Name, "%d+", "")
+            if getgenv().SelectedMobTarget ~= "All Mobs" and mobCleanName ~= getgenv().SelectedMobTarget then
+                text.Visible = false
+                return
+            end
+
             -- Detect status flags inside the mob
             local magical = model:FindFirstChild("MagicalL")
             local bloody = model:FindFirstChild("BloodyL")
@@ -98,12 +106,12 @@ local function espDraw(model)
             local currentFilter = getgenv().SelectedModifierFilter
             if currentFilter ~= "All" then
                 if currentFilter == "Corrupt" and not hasCorrupt then text.Visible = false return end
-                if currentFilter == "Bloody" and not hasBloody then text.Visible = false return end
+                if currentFilter == "Bloodied" and not hasBloody then text.Visible = false return end 
                 if currentFilter == "Legendary" and not hasLegendary then text.Visible = false return end
                 if currentFilter == "Magical" and not hasMagical then text.Visible = false return end
             end
 
-            text.Text = string.gsub(model.Name, "%d+", "")
+            text.Text = mobCleanName
             text.Visible = true
 
             if hpBool then
@@ -115,7 +123,7 @@ local function espDraw(model)
             text.Text = text.Text .. " - " .. tostring(math.floor((plrHRP.Position - modelPos).Magnitude)) .. "m"
 
             if hasMagical then text.Text = text.Text .. "\n" .. "[Magical]" end
-            if hasBloody then text.Text = text.Text .. "\n" .. "[Bloody]" end
+            if hasBloody then text.Text = text.Text .. "\n" .. "[Bloodied]" end 
             if hasCorrupt then text.Text = text.Text .. "\n" .. "[Corrupt]" end
             if hasLegendary then text.Text = text.Text .. "\n" .. "[Legendary]" end
 
@@ -152,20 +160,33 @@ local hpToggle = GeneralEspTab:CreateToggle({
     Callback = function(Value) hpBool = Value end,
 })
 
--- Reordered dropdown tracker state
-local ModifierDropdown = GeneralEspTab:CreateDropdown({
+-- ─── CUSTOMIZATION TAB
+local CustomizationTab = Window:CreateTab("Customization", nil)
+
+-- 1. Filter by Nearby Mob Type Dropdown (Moved to top of Customization)
+local MobTargetDropdown
+MobTargetDropdown = CustomizationTab:CreateDropdown({
+    Name = "Filter by Nearby Mob Type",
+    Options = {"All Mobs"},
+    CurrentOption = {"All Mobs"},
+    MultipleOptions = false,
+    Flag = "MobListDropdown",
+    Callback = function(Option)
+        getgenv().SelectedMobTarget = Option[1] or Option
+    end,
+})
+
+-- 2. Track Specific Modifiers Dropdown (Positioned directly below the Mob filter)
+local ModifierDropdown = CustomizationTab:CreateDropdown({
     Name = "Track Specific Modifiers",
-    Options = {"All", "Corrupt", "Bloody", "Legendary", "Magical"},
+    Options = {"All", "Corrupt", "Bloodied", "Legendary", "Magical"},
     CurrentOption = {"All"},
     MultipleOptions = false,
     Flag = "ModifierFilterDropdown",
     Callback = function(Option)
-        getgenv().SelectedModifierFilter = Option[1]
+        getgenv().SelectedModifierFilter = Option[1] or Option
     end,
 })
-
--- ─── CUSTOMIZATION TAB
-local CustomizationTab = Window:CreateTab("Customization", nil)
 
 local ESPDistanceInput = CustomizationTab:CreateInput({
     Name = "Max ESP Distance",
@@ -201,7 +222,36 @@ local ESPSizeInput = CustomizationTab:CreateInput({
     end,
 })
 
--- =======================================================
+-- Background scanner updating the Nearby Mobs dropdown choices safely
+task.spawn(function()
+    while true do
+        task.wait(1.5) 
+        pcall(function()
+            local currentList = {"All Mobs"}
+            local registeredNames = {}
+            local plrChar = plr.Character
+            local plrHRP = plrChar and plrChar:FindFirstChild("HumanoidRootPart")
+
+            if plrHRP and workspace:FindFirstChild("NPCS") then
+                for _, mob in ipairs(workspace.NPCS:GetChildren()) do
+                    local primaryPart = mob:IsA("BasePart") and mob or (mob:FindFirstChild("HumanoidRootPart") or mob:PrimaryPart())
+                    if primaryPart then
+                        local dist = (plrHRP.Position - primaryPart.Position).Magnitude
+                        if dist <= espDistance then
+                            local rawName = string.gsub(mob.Name, "%d+", "")
+                            if not registeredNames[rawName] and rawName ~= "" then
+                                registeredNames[rawName] = true
+                                table.insert(currentList, rawName)
+                            end
+                        end
+                    end
+                end
+            end
+            MobTargetDropdown:Refresh(currentList)
+        end)
+    end
+end)
+
 -- Setup initial NPCs and manage future spawns cleanly
 if workspace:FindFirstChild("NPCS") then
     for _, v in ipairs(workspace.NPCS:GetChildren()) do
