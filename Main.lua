@@ -2,50 +2,42 @@ local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
 
 local Window = Rayfield:CreateWindow({
     Name = "Ataraxia's Voxlblade EsP",
-    Icon = 0, 
-    LoadingTitle = "Ataraxia's Voxlblade EsP",
+    Icon = EyeDashed, 
+    LoadingTitle = "Ataraxia Voxlblade EsP",
     LoadingSubtitle = "Made by Ataraxia.Lua",
-    ShowText = "Rayfield", 
+    ShowText = "I Like Sharks.", 
     Theme = "Default", 
     ToggleUIKeybind = "K", 
     DisableRayfieldPrompts = true, 
     DisableBuildWarnings = false, 
+    
+    
     ConfigurationSaving = {
         Enabled = true,
         FolderName = "AtaraxiaConfig", 
-        FileName = "Big Hub"
+        FileName = "Big Hub",
+        AutoLoad = true
     },
     Discord = {
-        Enabled = false, 
-        Invite = "noinvitelink", 
+        Enabled = true, 
+        Invite = "https://discord.gg/JuTEVUJEp5", 
         RememberJoins = true 
     },
-    KeySystem = false, 
-    KeySettings = {
-        Title = "Untitled",
-        Subtitle = "Key System",
-        Note = "No method of obtaining the key is provided", 
-        FileName = "Key", 
-        SaveKey = true, 
-        GrabKeyFromSite = false, 
-        Key = {"Hello"} 
-    }
+    KeySystem = false
 })
 
--- Locals & Constants
+
 local plr = game.Players.LocalPlayer
 local espBool, hpBool = false, false 
 getgenv().SelectedModifierFilter = "All" 
 getgenv().SelectedMobTarget = "All Mobs" 
 
--- Customization Variables
 local espDistance = 500 
 local espSize = 10 
 
 local camera = workspace.CurrentCamera
 local runSer = game:GetService("RunService")
 
--- Mob ESP Drawing Engine (Left identical to avoid breaking your current setup)
 local function espDraw(model)
     local text = Drawing.new("Text")
     text.Visible = false
@@ -143,13 +135,12 @@ local function espDraw(model)
     end)
 end
 
--- ─── GENERAL ESP TAB
 local GeneralEspTab = Window:CreateTab("General Esp", nil)
 
 local espToggle = GeneralEspTab:CreateToggle({
     Name = "Toggle ESP",
     CurrentValue = false,
-    Flag = "ToggleESP",
+    Flag = "ToggleESP", -- Rayfield saves data using these unique flags
     Callback = function(Value) espBool = Value end,
 })
 
@@ -160,10 +151,9 @@ local hpToggle = GeneralEspTab:CreateToggle({
     Callback = function(Value) hpBool = Value end,
 })
 
--- ─── CUSTOMIZATION TAB
+
 local CustomizationTab = Window:CreateTab("Customization", nil)
 
--- 1. Filter by Nearby Mob Type Dropdown (Moved to top of Customization)
 local MobTargetDropdown
 MobTargetDropdown = CustomizationTab:CreateDropdown({
     Name = "Filter by Nearby Mob Type",
@@ -176,7 +166,7 @@ MobTargetDropdown = CustomizationTab:CreateDropdown({
     end,
 })
 
--- 2. Track Specific Modifiers Dropdown (Positioned directly below the Mob filter)
+
 local ModifierDropdown = CustomizationTab:CreateDropdown({
     Name = "Track Specific Modifiers",
     Options = {"All", "Corrupt", "Bloodied", "Legendary", "Magical"},
@@ -192,6 +182,7 @@ local ESPDistanceInput = CustomizationTab:CreateInput({
     Name = "Max ESP Distance",
     PlaceholderText = "500", 
     RemoveTextAfterFocusLost = false,
+    Flag = "MaxDistanceInput",
     Callback = function(Text)
         local num = tonumber(Text)
         if num then
@@ -214,6 +205,7 @@ local ESPSizeInput = CustomizationTab:CreateInput({
     Name = "Text Size",
     PlaceholderText = "10",
     RemoveTextAfterFocusLost = false,
+    Flag = "TextSizeInput",
     Callback = function(Text)
         local num = tonumber(Text)
         if num then
@@ -222,7 +214,6 @@ local ESPSizeInput = CustomizationTab:CreateInput({
     end,
 })
 
--- Background scanner updating the Nearby Mobs dropdown choices safely
 task.spawn(function()
     while true do
         task.wait(1.5) 
@@ -252,7 +243,7 @@ task.spawn(function()
     end
 end)
 
--- Setup initial NPCs and manage future spawns cleanly
+
 if workspace:FindFirstChild("NPCS") then
     for _, v in ipairs(workspace.NPCS:GetChildren()) do
         espDraw(v)
@@ -262,3 +253,5 @@ if workspace:FindFirstChild("NPCS") then
         espDraw(v)
     end)
 end
+
+Rayfield:LoadConfiguration()
