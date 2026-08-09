@@ -23,9 +23,17 @@ local Window = Rayfield:CreateWindow({
         Invite = "https://discord.gg/JuTEVUJEp5", 
         RememberJoins = true 
     },
-    KeySystem = false
+        KeySystem = true,
+    KeySettings = {
+        Title = "Ataraxia Verification",
+        Subtitle = "Key System",
+        Note = "Get your 24h key here: https://lootdest.org/s?5DtSJzhY",
+        FileName = "AtaraxiaKeyFile",
+        SaveKey = true,
+        GrabKeyFromSite = true,
+        Key = {"https://raw.githubusercontent.com/MichiVonAtaraxia/Ataraxia/refs/heads/main/key.txt"}
+    }
 })
-
 
 local plr = game.Players.LocalPlayer
 local espBool, hpBool = false, false 
