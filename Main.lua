@@ -23,7 +23,7 @@ local Window = Rayfield:CreateWindow({
         Invite = "https://discord.gg/JuTEVUJEp5", 
         RememberJoins = true 
     },
-        KeySystem = true,
+        KeySystem = false,
     KeySettings = {
         Title = "Ataraxia Verification",
         Subtitle = "Key System",
