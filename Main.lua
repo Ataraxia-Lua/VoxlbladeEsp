@@ -229,6 +229,8 @@ end)
 
 local GeneralEspTab = Window:CreateTab("General Esp", nil)
 
+GeneralEspTab:CreateSection("Mob EsP")
+
 local espToggle = GeneralEspTab:CreateToggle({
     Name = "Toggle ESP",
     CurrentValue = false,
@@ -266,7 +268,7 @@ local snailfangToggle = GeneralEspTab:CreateToggle({
 })
 
 local CustomizationTab = Window:CreateTab("Customization", nil)
-
+GeneralEspTab:CreateSection("Mob Filtering")
 local MobTargetDropdown
 MobTargetDropdown = CustomizationTab:CreateDropdown({
     Name = "Filter by Nearby Mob Type",
@@ -290,6 +292,8 @@ local ModifierDropdown = CustomizationTab:CreateDropdown({
         getgenv().SelectedModifierFilter = Option[1] or Option
     end,
 })
+
+GeneralEspTab:CreateSection("Max Esp Distance & Text Scale")
 
 local ESPDistanceInput = CustomizationTab:CreateInput({
     Name = "Max ESP Distance",
