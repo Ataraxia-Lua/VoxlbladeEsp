@@ -227,6 +227,92 @@ task.spawn(function()
     end
 end)
 
+local DungeonEndingESPActive = false
+local DUNGEON_SCAN_RANGE = 5000
+local activeDungeonVisuals = {}
+
+local function clearDungeonVisuals(targetName)
+    for obj, visual in pairs(activeDungeonVisuals) do
+        if obj.Parent and obj.Name == targetName then
+            visual:Destroy()
+            activeDungeonVisuals[obj] = nil
+        end
+    end
+end
+
+local function createDungeonVisualText(parentObj, color)
+    if activeDungeonVisuals[parentObj] then return end
+    local adornPart = parentObj:IsA("BasePart") and parentObj or parentObj:FindFirstChildWhichIsA("BasePart", true)
+    if not adornPart then return end
+
+    local bbg = Instance.new("BillboardGui")
+    bbg.Size = UDim2.new(0, 250, 0, 30)
+    bbg.AlwaysOnTop = true
+    bbg.ExtentsOffset = Vector3.new(0, 0, 0)
+    bbg.StudsOffset = Vector3.new(0, 4, 0)
+    bbg.MaxDistance = DUNGEON_SCAN_RANGE
+    bbg.Adornee = adornPart
+    bbg.Parent = adornPart
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, 0, 1, 0)
+    label.TextColor3 = color
+    label.TextSize = 16
+    label.Font = Enum.Font.SourceSansBold
+    label.BackgroundTransparency = 1
+    label.TextStrokeTransparency = 0
+    label.TextStrokeColor3 = Color3.new(0, 0, 0)
+    label.Parent = bbg
+
+    activeDungeonVisuals[parentObj] = bbg
+end
+
+task.spawn(function()
+    while task.wait(0.2) do
+        if DungeonEndingESPActive then
+            local mapFolder = workspace:FindFirstChild("Map")
+            local character = plr.Character or game.Players.LocalPlayer.Character
+            local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+            
+            if mapFolder and rootPart then
+                local dungeonFolder = mapFolder:FindFirstChild("Dungeon")
+                if dungeonFolder then
+                    local targetObj = dungeonFolder:FindFirstChild("End") or dungeonFolder:FindFirstChild("Detection")
+                    if targetObj and targetObj.Name == "End" and targetObj:FindFirstChild("Detection") then
+                        targetObj = targetObj:FindFirstChild("Detection")
+                    end
+
+                    if targetObj then
+                        local distance = math.floor((rootPart.Position - targetObj:GetPivot().Position).Magnitude)
+                        if distance <= DUNGEON_SCAN_RANGE then
+                            createDungeonVisualText(targetObj, Color3.fromRGB(0, 255, 150))
+                            local visual = activeDungeonVisuals[targetObj]
+                            if visual then
+                                visual.TextLabel.Text = string.format("Bee Next Floor - %d studs away", distance)
+                            end
+                        else
+                            clearDungeonVisuals(targetObj.Name)
+                        end
+                    else
+                        clearDungeonVisuals("End")
+                        clearDungeonVisuals("Detection")
+                    end
+                else
+                    clearDungeonVisuals("End")
+                    clearDungeonVisuals("Detection")
+                end
+
+                pcall(function()
+                    game.Players.LocalPlayer:RequestStreamAroundAsync(rootPart.Position, DUNGEON_SCAN_RANGE)
+                end)
+            end
+        else
+            clearDungeonVisuals("End")
+            clearDungeonVisuals("Detection")
+        end
+    end
+end)
+
 local GeneralEspTab = Window:CreateTab("General Esp", nil)
 
 GeneralEspTab:CreateSection("Mob EsP")
@@ -267,7 +353,26 @@ local snailfangToggle = GeneralEspTab:CreateToggle({
    end,
 })
 
+GeneralEspTab:CreateSection("Bee Dungeon")
+
+local beeEndToggle = GeneralEspTab:CreateToggle({
+   Name = "Toggle Bee End ESP",
+   CurrentValue = false,
+   Flag = "DungeonExitToggle",
+   Callback = function(Value)
+      DungeonEndingESPActive = Value
+      if not Value then 
+          clearDungeonVisuals("End") 
+          clearDungeonVisuals("Detection") 
+      end
+   end,
+})
+
+GeneralEspTab:CreateSection("Mob Tracking")
+
 local CustomizationTab = Window:CreateTab("Customization", nil)
+
+CustomizationTab:CreateSection("Filtering & Modifiers")
 
 local MobTargetDropdown
 MobTargetDropdown = CustomizationTab:CreateDropdown({
@@ -281,7 +386,6 @@ MobTargetDropdown = CustomizationTab:CreateDropdown({
     end,
 })
 
-
 local ModifierDropdown = CustomizationTab:CreateDropdown({
     Name = "Track Specific Modifiers",
     Options = {"All", "Corrupt", "Bloodied", "Legendary", "Magical"},
@@ -292,6 +396,8 @@ local ModifierDropdown = CustomizationTab:CreateDropdown({
         getgenv().SelectedModifierFilter = Option[1] or Option
     end,
 })
+
+CustomizationTab:CreateSection("Mob EsP Customization")
 
 local ESPDistanceInput = CustomizationTab:CreateInput({
     Name = "Max ESP Distance",
@@ -315,6 +421,7 @@ local ESPDistanceInput = CustomizationTab:CreateInput({
         end
     end,
 })
+
 
 local ESPSizeInput = CustomizationTab:CreateInput({
     Name = "Text Size",
