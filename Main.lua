@@ -368,8 +368,6 @@ local beeEndToggle = GeneralEspTab:CreateToggle({
    end,
 })
 
-GeneralEspTab:CreateSection("Mob Tracking")
-
 local CustomizationTab = Window:CreateTab("Customization", nil)
 
 CustomizationTab:CreateSection("Filtering & Modifiers")
