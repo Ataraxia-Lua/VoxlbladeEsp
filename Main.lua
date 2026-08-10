@@ -142,13 +142,97 @@ local function espDraw(model)
         end
     end)
 end
+local Stand1ESPActive = false
+local Stand2ESPActive = false
+local SCAN_RANGE = 5000
+local activeVisuals = {}
+
+local function clearVisualsByTarget(targetName)
+    for obj, visual in pairs(activeVisuals) do
+        if obj.Parent and obj.Name == targetName then
+            visual:Destroy()
+            activeVisuals[obj] = nil
+        end
+    end
+end
+
+
+local function createVisualText(parentObj, color)
+    if activeVisuals[parentObj] then return end
+    local adornPart = parentObj:IsA("BasePart") and parentObj or parentObj:FindFirstChildWhichIsA("BasePart", true)
+    if not adornPart then return end
+
+    local bbg = Instance.new("BillboardGui")
+    bbg.Size = UDim2.new(0, 250, 0, 30)
+    bbg.AlwaysOnTop = true
+    bbg.ExtentsOffset = Vector3.new(0, 3, 0)
+    bbg.MaxDistance = SCAN_RANGE
+    bbg.Adornee = adornPart
+    bbg.Parent = adornPart
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, 0, 1, 0)
+    label.TextColor3 = color
+    label.TextSize = 16
+    label.Font = Enum.Font.SourceSansBold
+    label.BackgroundTransparency = 1
+    label.TextStrokeTransparency = 0
+    label.TextStrokeColor3 = Color3.new(0, 0, 0)
+    label.Parent = bbg
+
+    activeVisuals[parentObj] = bbg
+end
+
+task.spawn(function()
+    while task.wait(0.2) do
+        local mapFolder = workspace:FindFirstChild("Map")
+        local character = plr.Character or game.Players.LocalPlayer.Character
+        local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+        
+        if mapFolder and rootPart then
+            local stand1 = mapFolder:FindFirstChild("Stand")
+            if Stand1ESPActive and stand1 and stand1:FindFirstChild("Snailsman") then
+                local distance = math.floor((rootPart.Position - stand1:GetPivot().Position).Magnitude)
+                if distance <= SCAN_RANGE then
+                    createVisualText(stand1, Color3.fromRGB(255, 75, 75))
+                    local visual = activeVisuals[stand1]
+                    if visual then visual.TextLabel.Text = string.format("Snailsman - %d studs away", distance) end
+                else
+                    clearVisualsByTarget("Stand")
+                end
+            else
+                clearVisualsByTarget("Stand")
+            end
+
+            local stand2 = mapFolder:FindFirstChild("Stand2")
+            if Stand2ESPActive and stand2 and stand2:FindFirstChild("Snailfang") then
+                local distance = math.floor((rootPart.Position - stand2:GetPivot().Position).Magnitude)
+                if distance <= SCAN_RANGE then
+                    createVisualText(stand2, Color3.fromRGB(75, 160, 255))
+                    local visual = activeVisuals[stand2]
+                    if visual then visual.TextLabel.Text = string.format("Snailfang - %d studs away", distance) end
+                else
+                    clearVisualsByTarget("Stand2")
+                end
+            else
+                clearVisualsByTarget("Stand2")
+            end
+            
+            if Stand1ESPActive or Stand2ESPActive then
+                pcall(function()
+                    game.Players.LocalPlayer:RequestStreamAroundAsync(rootPart.Position, SCAN_RANGE)
+                end)
+            end
+        end
+    end
+end)
 
 local GeneralEspTab = Window:CreateTab("General Esp", nil)
 
 local espToggle = GeneralEspTab:CreateToggle({
     Name = "Toggle ESP",
     CurrentValue = false,
-    Flag = "ToggleESP", -- Rayfield saves data using these unique flags
+    Flag = "ToggleESP", 
     Callback = function(Value) espBool = Value end,
 })
 
@@ -159,6 +243,27 @@ local hpToggle = GeneralEspTab:CreateToggle({
     Callback = function(Value) hpBool = Value end,
 })
 
+GeneralEspTab:CreateSection("Snailsman & Snailfang")
+
+local snailsmanToggle = GeneralEspTab:CreateToggle({
+   Name = "Toggle Snailsman ESP",
+   CurrentValue = false,
+   Flag = "S1Toggle",
+   Callback = function(Value)
+      Stand1ESPActive = Value
+      if not Value then clearVisualsByTarget("Stand") end
+   end,
+})
+
+local snailfangToggle = GeneralEspTab:CreateToggle({
+   Name = "Toggle Snailfang ESP",
+   CurrentValue = false,
+   Flag = "S2Toggle",
+   Callback = function(Value)
+      Stand2ESPActive = Value
+      if not Value then clearVisualsByTarget("Stand2") end
+   end,
+})
 
 local CustomizationTab = Window:CreateTab("Customization", nil)
 
