@@ -463,35 +463,5 @@ task.spawn(function()
     end
 end)
 
-local Window = Rayfield:CreateWindow({
-   Name = "Miscellaneous Hub",
-   LoadingTitle = "Script Suite",
-   LoadingSubtitle = "Loaded",
-   ConfigurationSaving = {
-      Enabled = false
-   },
-   KeySystem = false
-})
-
-local MiscTab = Window:CreateTab("Miscellaneous", "settings")
-
-local GeneralSection = MiscTab:CreateSection("Script Options")
-
-local DestroyButton = MiscTab:CreateButton({
-   Name = "Destroy Rayfield",
-   Callback = function()
-       Rayfield:Destroy()
-   end,
-})
-
-if workspace:FindFirstChild("NPCS") then
-    for _, v in ipairs(workspace.NPCS:GetChildren()) do
-        espDraw(v)
-    end
-
-    workspace.NPCS.ChildAdded:Connect(function(v)
-        espDraw(v)
-    end)
-end
 
 Rayfield:LoadConfiguration()
