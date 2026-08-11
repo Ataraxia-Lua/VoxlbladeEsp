@@ -463,5 +463,14 @@ task.spawn(function()
     end
 end)
 
+if workspace:FindFirstChild("NPCS") then
+    for _, v in ipairs(workspace.NPCS:GetChildren()) do
+        espDraw(v)
+    end
+
+    workspace.NPCS.ChildAdded:Connect(function(v)
+        espDraw(v)
+    end)
+end
 
 Rayfield:LoadConfiguration()
