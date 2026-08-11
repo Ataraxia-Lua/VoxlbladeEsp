@@ -194,7 +194,7 @@ task.spawn(function()
             if Stand1ESPActive and stand1 and stand1:FindFirstChild("Snailsman") then
                 local distance = math.floor((rootPart.Position - stand1:GetPivot().Position).Magnitude)
                 if distance <= SCAN_RANGE then
-                    createVisualText(stand1, Color3.fromRGB(255, 75, 75))
+                    createVisualText(stand1, Color3.fromRGB(255, 255, 255))
                     local visual = activeVisuals[stand1]
                     if visual then visual.TextLabel.Text = string.format("Snailsman - %d studs away", distance) end
                 else
@@ -208,7 +208,7 @@ task.spawn(function()
             if Stand2ESPActive and stand2 and stand2:FindFirstChild("Snailfang") then
                 local distance = math.floor((rootPart.Position - stand2:GetPivot().Position).Magnitude)
                 if distance <= SCAN_RANGE then
-                    createVisualText(stand2, Color3.fromRGB(75, 160, 255))
+                    createVisualText(stand2, Color3.fromRGB(255, 255, 255))
                     local visual = activeVisuals[stand2]
                     if visual then visual.TextLabel.Text = string.format("Snailfang - %d studs away", distance) end
                 else
